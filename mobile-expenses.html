@@ -71,6 +71,12 @@ textarea{resize:none;height:78px}
   </div>
 </header>
 
+<!-- إجمالي المصروفات -->
+<div id="total-bar" style="background:#111827;border-bottom:1px solid #1f2d45;padding:12px 20px;display:flex;justify-content:space-between;align-items:center">
+  <span style="font-size:13px;font-weight:700;color:#6b7a99">إجمالي المصروفات</span>
+  <span id="total-amount" style="font-size:20px;font-weight:900;color:#e53e5a">0 ريال</span>
+</div>
+
 <main>
   <div class="field">
     <label>المبلغ (ريال)</label>
@@ -120,7 +126,10 @@ textarea{resize:none;height:78px}
   <button class="btn-add" id="btn-add" disabled>💾 حفظ المصروف</button>
 
   <div id="hw" style="display:none;flex-direction:column;gap:10px">
-    <div class="ht">آخر المصروفات المضافة</div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div class="ht">آخر المصروفات المضافة</div>
+      <button id="btn-showall" onclick="toggleAll()" style="background:none;border:1px solid var(--border);color:var(--muted);font-family:'Tajawal',sans-serif;font-size:12px;font-weight:700;padding:6px 12px;border-radius:8px;cursor:pointer;display:none">عرض الكل</button>
+    </div>
     <div id="hl" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
 </main>
@@ -159,17 +168,48 @@ function setStatus(on){
 
 function fmt(v){return (v||0).toLocaleString('en-US',{maximumFractionDigits:0});}
 
+var showAll = false;
+
+function toggleAll(){
+  showAll = !showAll;
+  var btn = document.getElementById('btn-showall');
+  if(btn) btn.textContent = showAll ? 'عرض أقل' : 'عرض الكل';
+  renderHistory();
+}
+
 function renderHistory(){
-  var hw=document.getElementById('hw');
-  var hl=document.getElementById('hl');
-  var last=expenses.slice().reverse().slice(0,5);
-  if(!last.length){hw.style.display='none';return;}
+  var hw     = document.getElementById('hw');
+  var hl     = document.getElementById('hl');
+  var allBtn = document.getElementById('btn-showall');
+
+  // تحديث الإجمالي
+  var total = expenses.reduce(function(s,e){return s+e.amount;},0);
+  var totalEl = document.getElementById('total-amount');
+  if(totalEl) totalEl.textContent = total.toLocaleString('en-US',{maximumFractionDigits:0}) + ' ريال';
+
+  if(!expenses.length){ hw.style.display='none'; return; }
   hw.style.display='flex';
-  hl.innerHTML=last.map(function(e){
-    return '<div class="er"><div><div class="nm">'+e.name+'</div>'
+
+  // إظهار زر "عرض الكل" فقط إذا يوجد أكثر من 5
+  if(allBtn) allBtn.style.display = expenses.length > 5 ? 'block' : 'none';
+
+  var list = showAll ? expenses.slice().reverse() : expenses.slice().reverse().slice(0,5);
+  hl.innerHTML=list.map(function(e){
+    return '<div class="er">'
+      +'<div><div class="nm">'+e.name+'</div>'
       +'<div class="mt">'+e.cat+(e.date?' · '+e.date:'')+'</div></div>'
-      +'<div class="am">'+fmt(e.amount)+'</div></div>';
+      +'<div style="display:flex;align-items:center;gap:10px">'
+      +'<div class="am">'+fmt(e.amount)+'</div>'
+      +'<button onclick="deleteExpense('+e.id+')" style="background:#e53e5a22;border:1px solid #e53e5a55;color:#e53e5a;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:Tajawal,sans-serif;white-space:nowrap">🗑️</button>'
+      +'</div></div>';
   }).join('');
+}
+
+function deleteExpense(id){
+  expenses = expenses.filter(function(e){ return e.id !== id; });
+  saveAll();
+  toast('🗑️ تم حذف المصروف','#e53e5a');
+  renderHistory();
 }
 
 function showApp(){
